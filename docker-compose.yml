@@ -1,0 +1,38 @@
+name: jusnity-guest-token-lab
+
+# 架空の文書検索 API を、認証の構成だけを変えて3つ起動する（127.0.0.1 の演習環境専用）。
+#   docs-key  : API キーの構成（LAB_API_KEY だけを設定。アカウントなし）
+#   docs-open : 完全公開の構成（API キーもアカウントもなし）
+#   docs-pass : パスワード認証の構成（LAB_AUTH_ACCOUNTS と LAB_TOKEN_SECRET を設定）
+# 値はすべて教材用のデモ値。実運用の値を入れないこと。
+
+x-docs-app: &docs-app
+  build: ./app
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  docs-key:
+    <<: *docs-app
+    environment:
+      LAB_API_KEY: ${LAB_DEMO_API_KEY:-lab-demo-api-key-2f9c41}
+    ports:
+      - "127.0.0.1:${LAB_PORT:-26280}:8000"
+
+  docs-open:
+    <<: *docs-app
+    ports:
+      - "127.0.0.1:${LAB_OPEN_PORT:-26281}:8000"
+
+  docs-pass:
+    <<: *docs-app
+    environment:
+      LAB_AUTH_ACCOUNTS: ${LAB_DEMO_ACCOUNTS:-editor:lab-demo-pass-5813}
+      LAB_TOKEN_SECRET: ${LAB_PASS_TOKEN_SECRET:-lab-demo-pass-profile-signing-secret-5a8e13f0c6}
+    ports:
+      - "127.0.0.1:${LAB_PASS_PORT:-26282}:8000"
