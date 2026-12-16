@@ -51,7 +51,8 @@
 [docs-key  :26280] API キーの構成   （LAB_API_KEY だけを設定。アカウントなし・署名鍵なし）
 [docs-open :26281] 完全公開の構成   （API キーもアカウントもなし）
 [docs-pass :26282] パスワード認証の構成（LAB_AUTH_ACCOUNTS と LAB_TOKEN_SECRET を設定）
-   いずれも同じ FastAPI アプリ（文書はプロセスのメモリだけに持ち、再起動で初期状態に戻る）
+   いずれも同じ FastAPI アプリ（文書はプロセスのメモリだけに持ち、再起動で初期状態に戻る）。
+   サービス同士は通信しないため、Compose 専用のネットワークは作らず Docker 既定の bridge を使う
    ・GET /auth-status・POST /login（認証の依存なし）：
        アカウントが無ければ、API キーを設定していても誰にでもゲストトークンを返す（層2の欠陥）
    ・GET/POST/DELETE /documents…・POST /query（共通の認証処理 combined_auth()）：

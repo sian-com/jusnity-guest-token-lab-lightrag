@@ -5,9 +5,12 @@ name: jusnity-guest-token-lab
 #   docs-open : 完全公開の構成（API キーもアカウントもなし）
 #   docs-pass : パスワード認証の構成（LAB_AUTH_ACCOUNTS と LAB_TOKEN_SECRET を設定）
 # 値はすべて教材用のデモ値。実運用の値を入れないこと。
+# サービス同士は通信しないため、Compose 専用のネットワークは作らず Docker 既定の bridge を使う
+# （ネットワークのアドレス帯を消費しない）。ホストへの公開は 127.0.0.1 だけ。
 
 x-docs-app: &docs-app
   build: ./app
+  network_mode: bridge
   read_only: true
   tmpfs:
     - /tmp
