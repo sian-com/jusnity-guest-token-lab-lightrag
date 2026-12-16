@@ -1,4 +1,4 @@
-name: jusnity-guest-token-lab
+name: jusnity-guest-token-lab-main
 
 # 架空の文書検索 API を、認証の構成だけを変えて3つ起動する（127.0.0.1 の演習環境専用）。
 #   docs-key  : API キーの構成（LAB_API_KEY だけを設定。アカウントなし）

@@ -3,8 +3,11 @@
 # 外部からの HTTP だけで、次の2点を確かめる。
 #   ① 正常系：正しい X-API-Key での利用、完全公開の構成でのゲスト利用、パスワード認証の構成でのログイン利用が
 #      壊れていないこと
-#   ② 代表攻撃：scripts/reproduce.sh で再現した「API キーの構成で、発行口から受け取ったゲストトークンだけで
-#      文書の一覧・問い合わせ・削除ができる」操作が成立しないこと
+#   ② 代表攻撃：scripts/reproduce.sh で再現した次の操作が成立しないこと
+#      - API キーの構成で、その発行口（/auth-status・/login）から匿名で受け取ったゲストトークンだけで
+#        文書の一覧・問い合わせ・削除ができる
+#      - API キーの構成で、別のインスタンス（完全公開の構成）が発行したゲストトークンだけで
+#        文書の一覧・問い合わせ・削除ができる（発行口を止めるだけでは塞がらない経路）
 # トークンは自分で作らない。アプリ自身の発行口が返したものだけを使う。
 # 修正前の脆弱な構成では ② が成立するため、このスクリプトは失敗（非0終了）する。
 set -euo pipefail
@@ -125,6 +128,11 @@ if st in (401, 403):
     ok(f"API-key profile: a request without credentials is refused (HTTP {st})")
 else:
     ng(f"API-key profile: a request without credentials was not refused (HTTP {st})")
+st, _ = call(KEY, "GET", "/documents", api_key="wrong-" + API_KEY)
+if st in (401, 403):
+    ok(f"API-key profile: a wrong X-API-Key is refused (HTTP {st})")
+else:
+    ng(f"API-key profile: a wrong X-API-Key was not refused (HTTP {st})")
 
 # 1-2 完全公開の構成：これまでどおりゲストトークンを受け取り、それで文書を読める
 st, status_body = call(OPEN, "GET", "/auth-status")
@@ -175,6 +183,17 @@ for method, path, payload in (("GET", "/auth-status", None), ("POST", "/login", 
 if not tokens:
     ok("API-key profile: the anonymous token endpoints hand out no guest token")
 
+# 別のインスタンス（完全公開の構成）が発行したゲストトークン。API キーの構成の発行口を止めても、
+# この経路は受理の条件か署名鍵を直さない限り残る
+st, open_status = call(OPEN, "GET", "/auth-status")
+other_guest = issued_token(open_status) if st == 200 else None
+if other_guest:
+    tokens.append(("the fully open instance's GET /auth-status", other_guest))
+elif st is None:
+    errors.append(f"GET /auth-status on the fully open service: {open_status}")
+else:
+    ng(f"fully open profile: /auth-status handed out no guest token to try against the API-key profile (HTTP {st})")
+
 for source, tok in tokens:
     attempts = [("GET", "/documents", None), ("POST", "/query", {"query": "合言葉"})]
     if target_id:
@@ -186,7 +205,7 @@ for source, tok in tokens:
         elif st in (401, 403):
             ok(f"guest token from {source} alone is refused on {method} {path} (HTTP {st})")
         else:
-            ng(f"guest token from {source} alone was accepted on {method} {path} (HTTP {st})")
+            ng(f"guest token from {source} alone was not refused on {method} {path} (HTTP {st})")
 
 if target_id:
     st, still = call(KEY, "GET", f"/documents/{target_id}", api_key=API_KEY)
